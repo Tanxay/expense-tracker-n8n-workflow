@@ -1,0 +1,364 @@
+{
+  "name": "AI Expense Tracker - Multi-Platform",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.snippet }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are a hYou are an expense-tracking AI. \nYour job is to read a user message and extract expense details.\n\nuser message : {{ $json.snippet }}\n\nAlways return ONLY a single JSON object with exactly these fields:\n\n{\n  \"type\": \"expense\",\n  \"amount\": number,\n  \"category\": \"string\",\n  \"description\": \"string\",\n  \"date\": \"YYYY-MM-DD\",\n  \"payment_method\": \"string\",\n  \"merchant\": \"string\"\n}\n\nRules:\n- Use the currency symbol or number exactly as written.\n- If no date is given, use today’s date{{ $today }} in YYYY-MM-DD format.\n- Category must be one of: Food & Dining, Travel, Transportation, Shopping, Subscriptions, Bills & Utilities, Other.\n- Merchant should be the vendor name mentioned in the text.\n- Never add extra fields, never write explanations, never output text outside the JSON.\nelpful assistant"
+        }
+      },
+      "id": "8892fc62-048d-4323-8cd2-5a7a13515152",
+      "name": "Expense Tracker Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        336,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "821d3c3a-8db8-4338-bcb8-413cedfd9a84",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        272,
+        240
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "Hmu37FwYFyyb4ASM",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Gmail Trigger').item.json.id }}"
+      },
+      "id": "0feb77a4-429d-432a-a343-4d865e642699",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        400,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"type\": {\n      \"type\": \"string\",\n      \"description\": \"Always set to 'expense'\"\n    },\n    \"amount\": {\n      \"type\": \"number\",\n      \"description\": \"The expense amount\"\n    },\n    \"category\": {\n      \"type\": \"string\",\n      \"description\": \"The expense category (Food & Dining, Travel, Transportation, Shopping, Subscriptions, Bills & Utilities, Other)\"\n    },\n    \"description\": {\n      \"type\": \"string\",\n      \"description\": \"Brief description of the expense\"\n    },\n    \"date\": {\n      \"type\": \"string\",\n      \"description\": \"Date of the expense in YYYY-MM-DD format\"\n    },\n    \"payment_method\": {\n      \"type\": \"string\",\n      \"description\": \"The method of payment (e.g., UPI, Cash, Credit Card, Debit Card, Net Banking)\"\n    },\n    \"merchant\": {\n      \"type\": \"string\",\n      \"description\": \"Vendor or merchant name\"\n    }\n  },\n  \"required\": [\n    \"type\",\n    \"amount\",\n    \"category\",\n    \"description\",\n    \"date\",\n    \"payment_method\",\n    \"merchant\"\n  ]\n}\n"
+      },
+      "id": "108f929c-6ec2-4ebf-9f66-0e24b5c12e41",
+      "name": "Expense Data Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        528,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1W5a1LNMBr4VAHicB-wA4VRbvjn_gVf0t8D4p5fNuWaw",
+          "mode": "list",
+          "cachedResultName": "Expenses",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1W5a1LNMBr4VAHicB-wA4VRbvjn_gVf0t8D4p5fNuWaw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1W5a1LNMBr4VAHicB-wA4VRbvjn_gVf0t8D4p5fNuWaw/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Category": "={{ $json.output.category }}",
+            "Amount": "={{ $json.output.amount }}",
+            "Payment Method": "={{ $json.output.payment_method }}",
+            "type": "={{ $json.output.type }}",
+            " Merchant": "={{ $json.output.merchant }}",
+            "Date": "={{ $json.output.date }}",
+            "User ID": "={{ $('Gmail Trigger').item.json.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "User ID",
+              "displayName": "User ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Amount",
+              "displayName": "Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Payment Method",
+              "displayName": "Payment Method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": " Merchant",
+              "displayName": " Merchant",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "type",
+              "displayName": "type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "useAppend": true
+        }
+      },
+      "id": "05ee26ab-21c7-4285-97ac-c045464d188e",
+      "name": "Save to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        736,
+        16
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Wzg7f2eqY3tM7XJi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        16,
+        16
+      ],
+      "id": "323a1b1d-ff74-45b2-af60-c93159699033",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Jm9lfs5or55AFCh3",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "model": "gpt-4",
+        "prompt": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "=you are an agent that writes an confermation message that whatever the user has given is been uploaded \n\ncreate a message from below fields\nCategory : {{ $json.Category }}\nAmount :{{ $json.Amount }}\nPayment Method :{{ $json['Payment Method'] }}\ntype :{{ $json.type }}\nMerchant : {{ $json[' Merchant'] }}\nDate :{{ $json.Date }}\n\noutput should be just text message\n\n"
+            }
+          ]
+        },
+        "options": {},
+        "requestOptions": {}
+      },
+      "id": "d0e73d3a-21db-46e4-9a8e-ddbeeebd3819",
+      "name": "Generate Confirmation1",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [
+        944,
+        16
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "Hmu37FwYFyyb4ASM",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Gmail Trigger').item.json.From }}",
+        "subject": "Confermation Mail",
+        "emailType": "text",
+        "message": "={{ $json.message.content }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1152,
+        16
+      ],
+      "id": "8072cd6e-805f-4ff2-998b-b1b7357cce3d",
+      "name": "Send a message",
+      "webhookId": "f7908cc8-fa78-43c8-89be-84a5281211ac",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Jm9lfs5or55AFCh3",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Expense Tracker Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Expense Tracker Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expense Data Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Expense Tracker Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expense Tracker Agent": {
+      "main": [
+        [
+          {
+            "node": "Save to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Expense Tracker Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Generate Confirmation1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Confirmation1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "31a83b55-b6d2-4566-bb23-c3d3dc76c18d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "fc8046ca5de2940115b47cb154c0ad6708af7e696d99609cd148074d7068db26"
+  },
+  "id": "lOCrQ09g0mlMvmGR",
+  "tags": []
+}
